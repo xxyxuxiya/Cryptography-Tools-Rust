@@ -1,0 +1,124 @@
+# Cryptography-Tools-Rust
+
+基于 **GPUI** 桌面界面、**纯 Rust 密码学库（RustCrypto 生态）** 的密码学工具。
+功能与 `Cryptography-Tools`（OpenSSL 版）保持一致，但不依赖 OpenSSL / C 库，全部算法由 Rust 实现。
+
+## 功能
+
+- 自定义无边框窗口：拖动、最小化 / 最大化 / 关闭按钮，初始尺寸为当前显示器分辨率的 60%（Linux 为 80% 以补偿分数缩放）
+- 深色 / 浅色主题切换（太阳 / 月亮图标）
+- 左侧可折叠菜单：摘要算法、对称密钥算法、非对称密钥算法、证书工具（占位）
+- **摘要算法**：MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512 / SM3
+- **对称加解密**
+  - AES：支持 `ECB / CBC / CTR / GCM`，密钥 16/24/32 字节，IV / AAD 随工作模式自动启用或置灰
+  - 国密 SM4：支持 `ECB / CBC / CTR`，密钥 16 字节，IV 随工作模式启用或置灰
+  - 补位算法：`PKCS7 / PKCS5 / ZerosPadding / NoPadding / ISO9797-m2`（仅 ECB / CBC 可用）
+  - 明文 / 密文数据格式：`ASCII / Hex / Base64`，支持实时校验、格式切换时自动编码转换
+- **MAC 计算**：HMAC（MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512 / SM3）、CMAC（AES-128/192/256、SM4）
+- **密钥派生**：PBKDF2、HKDF、Scrypt（支持选择摘要算法与参数）
+- **RSA**
+  - 加密解密：PKCS#1 v1.5、OAEP-SHA256
+  - 签名验签：PKCS#1 v1.5、PSS（盐长度等于摘要长度），支持原文或预摘要输入
+  - 密钥生成与格式转换：公钥 PEM / DER Base64 / DER Hex；私钥 PKCS#1 / PKCS#8 的 PEM / DER Base64 / DER Hex
+- **ECC**
+  - 曲线：P-256 / P-384 / P-521 / secp256k1
+  - ECIES 加密解密：`HKDF-SHA256 + AES-256-GCM`、Java BC 默认 ECIES（X9.63 KDF + HMAC-SHA1）
+  - ECDSA 签名验签：支持任意所选摘要、原文 / 预摘要、ASN.1 DER / 定长 r||s 签名格式
+- **国密 SM2**：密钥对生成、签名验签（默认用户标识 `1234567812345678`）、加解密（DER 编码 SM2Ciphertext）、ASN.1 DER / r||s 转换
+- **密钥交换**：ECDH（P-256/P-384/P-521/secp256k1）、X25519，密钥为 PKCS#8 / SPKI PEM
+- 多行文本框自动折行显示（不向内容插入换行符）、鼠标拖选与双击全选
+- 应用图标：界面内盾牌图标 + exe / 任务栏图标（`assets/icon.ico` 通过 `build.rs` 嵌入资源 ID 1）
+
+## 纯 Rust 依赖一览
+
+| 能力 | 使用的 Rust crate |
+| --- | --- |
+| 分组密码 | `aes`、`sm4`、`cipher` |
+| 工作模式 | `cbc`、`ctr`（ECB 直接基于 `cipher` 块加密接口）、`aes-gcm` |
+| 摘要 | `md-5`、`sha1`、`sha2`、`sm3`、`digest` |
+| MAC | `hmac`、`cmac` |
+| KDF | `pbkdf2`、`hkdf`、`scrypt` |
+| RSA | `rsa`（PKCS#1 v1.5 / PSS / OAEP） |
+| 椭圆曲线 / ECDSA / ECDH | `p256`、`p384`、`p521`、`k256`、`ecdsa`、`elliptic-curve` |
+| SM2 | `sm2` |
+| X25519 | `x25519-dalek` |
+| 编码 / 密钥格式 | `base64`、`pkcs8`、`pkcs1`、`spki`、`der` |
+| 其他 | `getrandom`、`subtle` |
+
+## 项目结构
+
+```
+Cryptography-Tools-Rust/
+├── Cargo.toml                 # gpui 0.3.0 / gpui_platform 0.3.0 + RustCrypto 纯 Rust 密码学库
+├── build.rs                   # 编译并嵌入 Windows 图标资源（embed-resource）
+├── assets/
+│   ├── icon.svg               # 界面内品牌图标
+│   ├── icon.ico               # 多尺寸 exe / 窗口图标
+│   └── icon.rc                # Windows 资源脚本（图标资源 ID 1）
+├── .cargo/config.toml         # 本机配置（已忽略，不入库）：Linux 字体/链接库环境
+├── src/
+│   ├── main.rs                # 入口：模块声明并启动 UI
+│   ├── crypto/
+│   │   ├── mod.rs             # 密码学模块入口与后端描述
+│   │   ├── block.rs           # 分组密码公共工具：补位、模式封装、Hex 编解码
+│   │   ├── aes.rs             # AES 加解密工具类（含单元测试）
+│   │   ├── sm4.rs             # SM4 加解密工具类（含单元测试）
+│   │   ├── digest.rs          # 摘要算法
+│   │   ├── hmac.rs            # HMAC
+│   │   ├── cmac.rs            # CMAC（AES / SM4）
+│   │   ├── kdf.rs             # PBKDF2 / HKDF / Scrypt
+│   │   ├── keypair.rs         # PEM 密钥对结构
+│   │   ├── signature.rs       # ASN.1 DER 与定长 r||s 签名转换
+│   │   ├── rsa.rs             # RSA 密钥生成、签名验签、加解密与格式转换
+│   │   ├── ecc.rs             # ECC 密钥生成、ECDSA 签名验签
+│   │   ├── ecies.rs           # ECIES（HKDF+AES-GCM / Java BC）
+│   │   ├── dh.rs              # ECDH / X25519 密钥交换
+│   │   └── sm2.rs             # 国密 SM2 密钥、签名、加解密
+│   └── ui/
+│       ├── mod.rs             # GPUI 窗口、侧边栏菜单、主题与工作区切换
+│       ├── symmetric.rs       # AES / SM4 共用工作页面与输入控件
+│       ├── symmetric/view.rs
+│       ├── digest.rs          # 摘要页面
+│       ├── mac.rs             # MAC 页面
+│       ├── kdf.rs             # 密钥派生页面
+│       ├── format.rs          # ASCII / Hex / Base64 数据格式（base64 crate）
+│       ├── input/             # 多行文本输入控件
+│       │   ├── mod.rs         # 输入状态与输入框元素
+│       │   └── handler.rs     # UTF-16 输入事件处理
+│       ├── input_target.rs
+│       ├── input_view.rs
+│       ├── asymmetric/        # RSA / ECC / SM2 / 密钥交换页面
+│       │   ├── rsa/           # encrypt.rs / sign.rs
+│       │   ├── ecc/           # encrypt.rs / sign.rs
+│       │   ├── sm2/           # encrypt.rs / sign.rs
+│       │   ├── key_exchange.rs
+│       │   └── widgets.rs
+│       └── platform/          # Windows / Linux 标题栏与初始窗口尺寸
+```
+
+## 环境要求
+
+- Rust stable（edition 2024）
+- Linux 下（本机开发环境）需要：
+  - `RUST_FONTCONFIG_DLOPEN=1`（未安装 fontconfig 开发包时改用运行时 dlopen）
+  - 为 `libxcb` / `libxkbcommon` 提供无版本号符号链接（见 `.cargo/config.toml` 与 `.cargo/syslibs/`）
+- Windows 下嵌入图标需要 MSVC 工具链与 `rc.exe`
+
+## 构建、测试与运行
+
+```bash
+cargo build
+cargo test
+cargo run
+```
+
+界面默认页显示的密码学后端为 `Crypto Backend: RustCrypto (pure Rust)`。
+
+## 与 OpenSSL 版的行为对齐说明
+
+- 密钥编码：私钥默认导出 PKCS#8 PEM，公钥导出 SPKI PEM，与 `openssl` 输出格式兼容。
+- AES / SM4 的 ECB / CBC / CTR / GCM 结果与 OpenSSL 一致（含 SM4-CTR 128 位大端计数器）。
+- RSA 签名/加密填充、PSS 盐长度（= 摘要长度）、OAEP-SHA256（MGF1-SHA256）与 OpenSSL 一致。
+- SM2 签名使用默认用户标识 `1234567812345678`；密文采用 ASN.1 DER 编码的 `SM2Ciphertext`（C1x、C1y、C3、C2），与 OpenSSL 4.1.1 / 3.x 输出布局一致。
+- Scrypt 在 `maxmem = 0` 时使用与 OpenSSL 相同的 32 MiB 默认内存上限，并按 `128 * r * (N + p + 2)` 校验内存需求。
+- Base64 输出为标准单行 Base64，不做自动换行，与 OpenSSL `encode_block` 行为一致。
