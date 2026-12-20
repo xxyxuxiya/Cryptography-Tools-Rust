@@ -22,6 +22,7 @@ dependencies = [
  "gpui_platform",
  "hkdf",
  "hmac",
+ "image",
  "k256",
  "md-5",
  "p256",

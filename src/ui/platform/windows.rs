@@ -5,7 +5,8 @@ use gpui::{
 };
 
 use crate::ui::{
-    CLOSE_SVG, MAXIMIZE_SVG, MINIMIZE_SVG, MOON_SVG, Palette, RESTORE_SVG, RootView, SUN_SVG,
+    CLOSE_SVG, LOGO_SVG, MAXIMIZE_SVG, MINIMIZE_SVG, MOON_SVG, Palette, RESTORE_SVG, RootView,
+    SUN_SVG,
 };
 
 pub(in crate::ui) fn initial_window_size(cx: &App) -> Size<Pixels> {
@@ -38,6 +39,15 @@ impl RootView {
             .h(px(40.))
             .flex_none()
             .flex()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .w(px(36.))
+                    .h(px(40.))
+                    .child(svg().data(LOGO_SVG).size(px(20.)).text_color(p.fg)),
+            )
             .child(
                 div()
                     .flex_1()

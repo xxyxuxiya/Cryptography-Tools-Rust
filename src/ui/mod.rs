@@ -1,5 +1,7 @@
 //! GPUI 界面模块：窗口与根视图。
 
+use std::sync::Arc;
+
 use gpui::{
     App, Bounds, Context, Div, KeyBinding, Rgba, TitlebarOptions, Window, WindowBounds,
     WindowOptions, div, prelude::*, px, rgb, svg,
@@ -395,6 +397,7 @@ impl RootView {
 
 pub fn run() {
     application().run(|cx: &mut App| {
+        cx.set_app_identity("xxyxuxiya.CryptographyToolsRust", "Cryptography Tools");
         cx.bind_keys([
             KeyBinding::new("backspace", input::Backspace, None),
             KeyBinding::new("delete", input::Delete, None),
@@ -417,6 +420,8 @@ pub fn run() {
                     appears_transparent: true,
                     ..Default::default()
                 }),
+                app_id: Some("cryptography-tools-rust".into()),
+                icon: window_icon(),
                 ..Default::default()
             },
             |_, cx| {
@@ -450,4 +455,10 @@ pub fn run() {
         .detach_and_log_err(cx);
         cx.activate(true);
     });
+}
+
+fn window_icon() -> Option<Arc<image::RgbaImage>> {
+    image::load_from_memory(include_bytes!("../../assets/icon.png"))
+        .ok()
+        .map(|icon| Arc::new(icon.to_rgba8()))
 }

@@ -41,6 +41,7 @@ x509-cert = "0.3.2"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 zip = { version = "9", default-features = false }
 getrandom = "0.4"
+image = { version = "0.25", default-features = false, features = ["png"] }
 subtle = "2.6"
 
 [build-dependencies]
