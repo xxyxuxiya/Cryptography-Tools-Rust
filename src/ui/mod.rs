@@ -9,6 +9,9 @@ use gpui_platform::application;
 use crate::crypto;
 
 mod asymmetric;
+mod cert_chain;
+mod cert_parse;
+mod csr;
 mod digest;
 mod format;
 mod input;
@@ -123,6 +126,10 @@ struct RootView {
     sm2_encrypt: asymmetric::Sm2EncryptState,
     sm2_sign: asymmetric::Sm2SignState,
     key_exchange: asymmetric::KeyExchangeState,
+    csr: csr::CsrState,
+    csr_parse: cert_parse::ParseState,
+    certificate_parse: cert_parse::ParseState,
+    cert_chain: cert_chain::ChainState,
 }
 
 impl Render for RootView {
@@ -229,6 +236,10 @@ impl RootView {
             Some("国密SM2加密解密") => self.render_sm2_encrypt(window, cx, p),
             Some("国密SM2签名验签") => self.render_sm2_sign(window, cx, p),
             Some("密钥交换") => self.render_key_exchange(window, cx, p),
+            Some("CSR生产") => self.render_csr(window, cx, p),
+            Some("CSR解析") => self.render_csr_parse(window, cx, p),
+            Some("证书解析") => self.render_certificate_parse(window, cx, p),
+            Some("证书链下载") => self.render_cert_chain(window, cx, p),
             _ => div()
                 .flex_1()
                 .h_full()
@@ -259,6 +270,9 @@ impl RootView {
             input_target::InputTarget::Sm2Encrypt(field) => self.sm2_encrypt.field(field),
             input_target::InputTarget::Sm2Sign(field) => self.sm2_sign.field(field),
             input_target::InputTarget::KeyExchange(field) => self.key_exchange.field(field),
+            input_target::InputTarget::Csr(field) => self.csr.field(field),
+            input_target::InputTarget::Parse(kind, field) => self.parse_state(kind).field(field),
+            input_target::InputTarget::Chain(field) => self.cert_chain.field(field),
         }
     }
 
@@ -283,6 +297,11 @@ impl RootView {
             input_target::InputTarget::Sm2Encrypt(field) => self.sm2_encrypt.field_mut(field),
             input_target::InputTarget::Sm2Sign(field) => self.sm2_sign.field_mut(field),
             input_target::InputTarget::KeyExchange(field) => self.key_exchange.field_mut(field),
+            input_target::InputTarget::Csr(field) => self.csr.field_mut(field),
+            input_target::InputTarget::Parse(kind, field) => {
+                self.parse_state_mut(kind).field_mut(field)
+            }
+            input_target::InputTarget::Chain(field) => self.cert_chain.field_mut(field),
         }
     }
 
@@ -350,6 +369,26 @@ impl RootView {
                 return Some(input_target::InputTarget::KeyExchange(field));
             }
         }
+        for field in csr::CsrField::ALL {
+            if self.csr.field(field).focus.is_focused(window) {
+                return Some(input_target::InputTarget::Csr(field));
+            }
+        }
+        for kind in [
+            cert_parse::ParseKind::Csr,
+            cert_parse::ParseKind::Certificate,
+        ] {
+            for field in cert_parse::ParseField::ALL {
+                if self.parse_state(kind).field(field).focus.is_focused(window) {
+                    return Some(input_target::InputTarget::Parse(kind, field));
+                }
+            }
+        }
+        for field in cert_chain::ChainField::ALL {
+            if self.cert_chain.field(field).focus.is_focused(window) {
+                return Some(input_target::InputTarget::Chain(field));
+            }
+        }
         None
     }
 }
@@ -398,6 +437,13 @@ pub fn run() {
                     sm2_encrypt: asymmetric::Sm2EncryptState::new(cx),
                     sm2_sign: asymmetric::Sm2SignState::new(cx),
                     key_exchange: asymmetric::KeyExchangeState::new(cx),
+                    csr: csr::CsrState::new(cx),
+                    csr_parse: cert_parse::ParseState::new(cx, cert_parse::ParseKind::Csr),
+                    certificate_parse: cert_parse::ParseState::new(
+                        cx,
+                        cert_parse::ParseKind::Certificate,
+                    ),
+                    cert_chain: cert_chain::ChainState::new(cx),
                 })
             },
         )

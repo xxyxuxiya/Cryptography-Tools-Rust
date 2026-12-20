@@ -7,7 +7,7 @@
 
 - 自定义无边框窗口：拖动、最小化 / 最大化 / 关闭按钮，初始尺寸为当前显示器分辨率的 60%（Linux 为 80% 以补偿分数缩放）
 - 深色 / 浅色主题切换（太阳 / 月亮图标）
-- 左侧可折叠菜单：摘要算法、对称密钥算法、非对称密钥算法、证书工具（占位）
+- 左侧可折叠菜单：摘要算法、对称密钥算法、非对称密钥算法、证书工具
 - **摘要算法**：MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512 / SM3
 - **对称加解密**
   - AES：支持 `ECB / CBC / CTR / GCM`，密钥 16/24/32 字节，IV / AAD 随工作模式自动启用或置灰
@@ -26,6 +26,17 @@
   - ECDSA 签名验签：支持任意所选摘要、原文 / 预摘要、ASN.1 DER / 定长 r||s 签名格式
 - **国密 SM2**：密钥对生成、签名验签（默认用户标识 `1234567812345678`）、加解密（DER 编码 SM2Ciphertext）、ASN.1 DER / r||s 转换
 - **密钥交换**：ECDH（P-256/P-384/P-521/secp256k1）、X25519，密钥为 PKCS#8 / SPKI PEM
+- **CSR 生产**：生成 PKCS#10 CSR 与私钥（PEM），参考 myssl 表单
+  - 证书类型：SSL 证书 / 代码签名证书
+  - Subject：CN / O / OU / S（ST）/ L / C（ISO 2 位码）/ E（emailAddress）
+  - 密钥算法：RSA（2048/3072/4096）、ECDSA（P-256/P-384/P-521）、SM2
+  - 签名哈希：SHA-256 / SHA-384 / SHA-512 / SHA-1（SM2 固定 SM3）
+  - 备用名称 SAN（逗号分隔，支持域名 / IP / 邮箱）、私钥密码（留空不加密，非空输出 PBES2 加密 PKCS#8）
+- **证书解析 / CSR 解析**：支持 PEM 格式文件（系统文件选择对话框，自动识别 PEM / DER / Base64 / Hex）、PEM 字符串、DER Base64、DER Hex
+  - 证书解析：版本、序列号、签名算法、Subject、Issuer、有效期、公钥（算法与 PEM）、扩展（Basic Constraints / Key Usage / EKU / SAN / SKI / AKI / AIA）、SHA-256 / SHA-1 / MD5 指纹、自签名校验
+  - CSR 解析：Subject、公钥、扩展请求（SAN 等）、签名算法与签名校验、指纹
+- **证书链下载**：输入域名通过 TLS 握手获取服务器证书链，按 root → 中间证书 → 叶子证书顺序排序；支持分 sheet 查看每张证书详情；可导出整合 PEM 或勾选“分文件打包”导出 ZIP（每张证书一个 PEM 文件）
+  - 为了查看过期 / 自签名等证书，获取阶段不校验证书有效性，仅提取证书链
 - 多行文本框自动折行显示（不向内容插入换行符）、鼠标拖选与双击全选
 - 应用图标：界面内盾牌图标 + exe / 任务栏图标（`assets/icon.ico` 通过 `build.rs` 嵌入资源 ID 1）
 
@@ -42,7 +53,8 @@
 | 椭圆曲线 / ECDSA / ECDH | `p256`、`p384`、`p521`、`k256`、`ecdsa`、`elliptic-curve` |
 | SM2 | `sm2` |
 | X25519 | `x25519-dalek` |
-| 编码 / 密钥格式 | `base64`、`pkcs8`、`pkcs1`、`spki`、`der` |
+| 编码 / 密钥格式 | `base64`、`pkcs8`、`pkcs1`、`spki`、`der`、`x509-cert`（PKCS#10 / X.509） |
+| 证书链下载 | `rustls`（ring provider，TLS 握手获取证书链）、`zip`（ZIP 打包） |
 | 其他 | `getrandom`、`subtle` |
 
 ## 项目结构
@@ -73,6 +85,9 @@ Cryptography-Tools-Rust/
 │   │   ├── ecc.rs             # ECC 密钥生成、ECDSA 签名验签
 │   │   ├── ecies.rs           # ECIES（HKDF+AES-GCM / Java BC）
 │   │   ├── dh.rs              # ECDH / X25519 密钥交换
+│   │   ├── csr.rs             # CSR（PKCS#10）生成与私钥加密
+│   │   ├── cert.rs            # 证书 / CSR 解析、指纹与签名校验
+│   │   ├── cert_chain.rs      # 证书链 TLS 获取、链排序与 PEM / ZIP 导出
 │   │   └── sm2.rs             # 国密 SM2 密钥、签名、加解密
 │   └── ui/
 │       ├── mod.rs             # GPUI 窗口、侧边栏菜单、主题与工作区切换
@@ -81,6 +96,9 @@ Cryptography-Tools-Rust/
 │       ├── digest.rs          # 摘要页面
 │       ├── mac.rs             # MAC 页面
 │       ├── kdf.rs             # 密钥派生页面
+│       ├── csr.rs             # CSR 生产页面
+│       ├── cert_parse.rs      # 证书解析 / CSR 解析页面
+│       ├── cert_chain.rs      # 证书链下载页面
 │       ├── format.rs          # ASCII / Hex / Base64 数据格式（base64 crate）
 │       ├── input/             # 多行文本输入控件
 │       │   ├── mod.rs         # 输入状态与输入框元素
@@ -119,6 +137,6 @@ cargo run
 - 密钥编码：私钥默认导出 PKCS#8 PEM，公钥导出 SPKI PEM，与 `openssl` 输出格式兼容。
 - AES / SM4 的 ECB / CBC / CTR / GCM 结果与 OpenSSL 一致（含 SM4-CTR 128 位大端计数器）。
 - RSA 签名/加密填充、PSS 盐长度（= 摘要长度）、OAEP-SHA256（MGF1-SHA256）与 OpenSSL 一致。
-- SM2 签名使用默认用户标识 `1234567812345678`；密文采用 ASN.1 DER 编码的 `SM2Ciphertext`（C1x、C1y、C3、C2），与 OpenSSL 4.1.1 / 3.x 输出布局一致。
+- SM2 签名使用默认用户标识 `1234567812345678`；密文采用 ASN.1 DER 编码的 `SM2Ciphertext`（C1x、C1y、C3、C2），与 OpenSSL 4.1.1 / 3.x 输出布局一致。SM2 CSR 同样使用该默认用户标识，OpenSSL 3.5 `openssl req -verify` 需显式传入 `-vfyopt distid:1234567812345678` 校验。
 - Scrypt 在 `maxmem = 0` 时使用与 OpenSSL 相同的 32 MiB 默认内存上限，并按 `128 * r * (N + p + 2)` 校验内存需求。
 - Base64 输出为标准单行 Base64，不做自动换行，与 OpenSSL `encode_block` 行为一致。

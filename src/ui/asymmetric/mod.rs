@@ -12,12 +12,13 @@ use crate::ui::Palette;
 use crate::ui::RootView;
 use crate::ui::input_target::InputTarget;
 use crate::ui::input_view::ERROR_COLOR;
-use widgets::{KEY_BOX_HEIGHT, section_label};
+use widgets::KEY_BOX_HEIGHT;
 
 pub(in crate::ui) use ecc::{EccEncryptField, EccEncryptState, EccSignField, EccSignState};
 pub(in crate::ui) use key_exchange::{KeyExchangeField, KeyExchangeState};
 pub(in crate::ui) use rsa::{RsaEncryptField, RsaEncryptState, RsaSignField, RsaSignState};
 pub(in crate::ui) use sm2::{Sm2EncryptField, Sm2EncryptState, Sm2SignField, Sm2SignState};
+pub(in crate::ui) use widgets::{render_select, render_status_bar, section_label, set_content};
 
 impl RootView {
     fn render_asym_field(

@@ -34,9 +34,12 @@ elliptic-curve = { version = "0.14", features = ["alloc", "arithmetic", "ecdh", 
 sm2 = "0.14"
 x25519-dalek = { version = "3", features = ["getrandom", "static_secrets"] }
 base64 = "0.23"
-pkcs8 = { version = "0.11", features = ["alloc", "pem"] }
+pkcs8 = { version = "0.11", features = ["alloc", "pem", "encryption", "getrandom"] }
 spki = { version = "0.8", features = ["alloc", "pem"] }
 der = { version = "0.8", features = ["alloc", "oid", "pem"] }
+x509-cert = "0.3.2"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+zip = { version = "9", default-features = false }
 getrandom = "0.4"
 subtle = "2.6"
 

@@ -2,7 +2,10 @@
 
 pub mod aes;
 pub mod block;
+pub mod cert;
+pub mod cert_chain;
 pub mod cmac;
+pub mod csr;
 pub mod dh;
 pub mod digest;
 pub mod ecc;

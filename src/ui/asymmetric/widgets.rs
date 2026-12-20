@@ -110,11 +110,11 @@ impl SigStructure {
     }
 }
 
-pub(super) fn section_label(text: &'static str, palette: Palette) -> Div {
+pub(in crate::ui) fn section_label(text: &'static str, palette: Palette) -> Div {
     div().text_sm().text_color(palette.muted).child(text)
 }
 
-pub(super) fn set_content(state: &mut InputState, content: String) {
+pub(in crate::ui) fn set_content(state: &mut InputState, content: String) {
     if state.content != content {
         state.content = content;
         state.cursor = state.content.len();
@@ -123,7 +123,7 @@ pub(super) fn set_content(state: &mut InputState, content: String) {
     }
 }
 
-pub(super) fn render_status_bar(message: &str, is_error: bool, palette: Palette) -> Div {
+pub(in crate::ui) fn render_status_bar(message: &str, is_error: bool, palette: Palette) -> Div {
     div()
         .h(px(18.))
         .flex_none()
@@ -141,7 +141,7 @@ pub(super) fn data_col_width(window: &Window) -> Pixels {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(super) fn render_select(
+pub(in crate::ui) fn render_select(
     palette: Palette,
     cx: &mut Context<RootView>,
     id: &'static str,

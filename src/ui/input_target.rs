@@ -4,6 +4,9 @@ use super::asymmetric::{
     EccEncryptField, EccSignField, KeyExchangeField, RsaEncryptField, RsaSignField,
     Sm2EncryptField, Sm2SignField,
 };
+use super::cert_chain::ChainField;
+use super::cert_parse::{ParseField, ParseKind};
+use super::csr::CsrField;
 use super::kdf::KdfField;
 use super::symmetric::{CipherKind, Field};
 
@@ -23,6 +26,9 @@ pub(super) enum InputTarget {
     Sm2Encrypt(Sm2EncryptField),
     Sm2Sign(Sm2SignField),
     KeyExchange(KeyExchangeField),
+    Csr(CsrField),
+    Parse(ParseKind, ParseField),
+    Chain(ChainField),
 }
 
 impl InputTarget {
@@ -42,6 +48,9 @@ impl InputTarget {
             Self::Sm2Encrypt(field) => field.id(),
             Self::Sm2Sign(field) => field.id(),
             Self::KeyExchange(field) => field.id(),
+            Self::Csr(field) => field.id(),
+            Self::Parse(kind, field) => field.id(kind),
+            Self::Chain(field) => field.id(),
         }
     }
 
@@ -57,6 +66,9 @@ impl InputTarget {
             Self::Sm2Encrypt(field) => field.multiline(),
             Self::Sm2Sign(field) => field.multiline(),
             Self::KeyExchange(field) => field.multiline(),
+            Self::Csr(field) => field.multiline(),
+            Self::Parse(_, _) => true,
+            Self::Chain(field) => field.multiline(),
         }
     }
 
@@ -75,6 +87,9 @@ impl InputTarget {
             Self::Sm2Encrypt(field) => field.placeholder(),
             Self::Sm2Sign(field) => field.placeholder(),
             Self::KeyExchange(field) => field.placeholder(),
+            Self::Csr(field) => field.placeholder(),
+            Self::Parse(_, field) => field.placeholder(),
+            Self::Chain(field) => field.placeholder(),
         }
     }
 }
