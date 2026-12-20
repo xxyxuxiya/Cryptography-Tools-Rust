@@ -35,8 +35,10 @@
 - **证书解析 / CSR 解析**：支持 PEM 格式文件（系统文件选择对话框，自动识别 PEM / DER / Base64 / Hex）、PEM 字符串、DER Base64、DER Hex
   - 证书解析：版本、序列号、签名算法、Subject、Issuer、有效期、公钥（算法与 PEM）、扩展（Basic Constraints / Key Usage / EKU / SAN / SKI / AKI / AIA）、SHA-256 / SHA-1 / MD5 指纹、自签名校验
   - CSR 解析：Subject、公钥、扩展请求（SAN 等）、签名算法与签名校验、指纹
+  - 界面为左侧大型输入框 + 右侧大型只读结果文本框，结果按 `【概览】/【主体】/【公钥】/【扩展】/【指纹】/【签名】` 等分节展示，证书没有的属性（如 CSR 的 Issuer、有效期）不展示
 - **证书链下载**：输入域名通过 TLS 握手获取服务器证书链，按 root → 中间证书 → 叶子证书顺序排序；支持分 sheet 查看每张证书详情；可导出整合 PEM 或勾选“分文件打包”导出 ZIP（每张证书一个 PEM 文件）
   - 为了查看过期 / 自签名等证书，获取阶段不校验证书有效性，仅提取证书链
+  - 服务端通常不下发根证书，此时最左为链顶中间 CA；若服务端下发了自签根证书则标记为 `Root` 并排在最左
 - 多行文本框自动折行显示（不向内容插入换行符）、鼠标拖选与双击全选
 - 应用图标：窗口标题栏左上角显示盾牌图标；Windows exe / 任务栏图标由 `assets/icon.ico` 通过 `build.rs` 嵌入资源 ID 1；Linux 设置 `app_id` 与 X11 窗口图标（`assets/icon.png`），GNOME 桌面图标通过同名 `.desktop` 文件匹配
 
@@ -55,6 +57,7 @@
 | X25519 | `x25519-dalek` |
 | 编码 / 密钥格式 | `base64`、`pkcs8`、`pkcs1`、`spki`、`der`、`x509-cert`（PKCS#10 / X.509） |
 | 证书链下载 | `rustls`（ring provider，TLS 握手获取证书链）、`zip`（ZIP 打包） |
+| 图标 | `image`（加载 `assets/icon.png` 作为窗口图标） |
 | 其他 | `getrandom`、`subtle` |
 
 ## 项目结构
@@ -64,8 +67,9 @@ Cryptography-Tools-Rust/
 ├── Cargo.toml                 # gpui 0.3.0 / gpui_platform 0.3.0 + RustCrypto 纯 Rust 密码学库
 ├── build.rs                   # 编译并嵌入 Windows 图标资源（embed-resource）
 ├── assets/
-│   ├── icon.svg               # 界面内品牌图标
-│   ├── icon.ico               # 多尺寸 exe / 窗口图标
+│   ├── icon.svg               # 界面内品牌图标 / 标题栏左上角图标
+│   ├── icon.png               # 256×256 应用图标（Linux / X11 窗口图标与桌面图标源）
+│   ├── icon.ico               # 多尺寸 exe 图标（16/32/48/64/128/256）
 │   └── icon.rc                # Windows 资源脚本（图标资源 ID 1）
 ├── .cargo/config.toml         # 本机配置（已忽略，不入库）：Linux 字体/链接库环境
 ├── src/
@@ -127,10 +131,19 @@ Cryptography-Tools-Rust/
 ```bash
 cargo build
 cargo test
+cargo clippy --all-targets
 cargo run
 ```
 
 界面默认页显示的密码学后端为 `Crypto Backend: RustCrypto (pure Rust)`。
+
+Linux（GNOME / Wayland）桌面图标：应用以 `app_id = "cryptography-tools-rust"` 运行；将 `assets/icon.png` 按尺寸安装到 `~/.local/share/icons/hicolor/<size>x<size>/apps/cryptography-tools-rust.png`，并创建 `~/.local/share/applications/cryptography-tools-rust.desktop`（`Icon=cryptography-tools-rust`、`StartupWMClass=cryptography-tools-rust`）即可在任务栏 / 应用菜单显示图标。
+
+## 贡献与 PR 流程
+
+- `main` 分支保持可发布状态，功能开发 / 修复请在独立分支进行，通过 Pull Request 提交
+- 提交 PR 前请确认 `cargo test` 与 `cargo clippy --all-targets` 通过
+- PR 由维护者审核并合并，请勿直接向 `main` 推送
 
 ## 与 OpenSSL 版的行为对齐说明
 
