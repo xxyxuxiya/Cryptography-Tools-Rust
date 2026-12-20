@@ -153,3 +153,7 @@ Linux（GNOME / Wayland）桌面图标：应用以 `app_id = "cryptography-tools
 - SM2 签名使用默认用户标识 `1234567812345678`；密文采用 ASN.1 DER 编码的 `SM2Ciphertext`（C1x、C1y、C3、C2），与 OpenSSL 4.1.1 / 3.x 输出布局一致。SM2 CSR 同样使用该默认用户标识，OpenSSL 3.5 `openssl req -verify` 需显式传入 `-vfyopt distid:1234567812345678` 校验。
 - Scrypt 在 `maxmem = 0` 时使用与 OpenSSL 相同的 32 MiB 默认内存上限，并按 `128 * r * (N + p + 2)` 校验内存需求。
 - Base64 输出为标准单行 Base64，不做自动换行，与 OpenSSL `encode_block` 行为一致。
+
+## 开源协议
+
+本项目基于 [Apache License 2.0](LICENSE) 开源。
